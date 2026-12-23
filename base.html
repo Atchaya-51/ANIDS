@@ -1,0 +1,11 @@
+
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}ANIDS{% endblock %}</title><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"></head>
+<body><div class="shell"><aside class="sidebar"><div class="brand"><span class="brand-mark">◈</span><div><b>ANIDS</b><small>ADAPTIVE THREAT LAB</small></div></div>
+<nav><a href="{{ url_for('dashboard') }}">◫ &nbsp; Dashboard</a><a href="{{ url_for('analyze') }}">⌁ &nbsp; Analyze Dataset</a><a href="{{ url_for('live') }}">◉ &nbsp; Live Monitor</a>
+{% if session.get('role')=='admin' %}<a href="{{ url_for('users') }}">♙ &nbsp; User Management</a>{% endif %}</nav>
+<div class="side-bottom"><span class="status-dot"></span> SYSTEM READY <small>AUTHORIZED LAB USE ONLY</small></div></aside>
+<main class="main"><header><div><span class="eyebrow">SECURITY OPERATIONS CENTER</span><h1>{% block heading %}Overview{% endblock %}</h1></div>
+<div class="user-chip"><span class="avatar">{{ session.get('username','A')[:1]|upper }}</span><span>{{ session.get('username') }}<small>{{ session.get('role','analyst')|upper }}</small></span><a href="{{ url_for('logout') }}">Logout</a></div></header>
+{% with messages=get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flashes">{% for cat,msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+{% block content %}{% endblock %}<footer>ANIDS • Defensive network analytics • Use only on networks you are authorized to monitor.</footer></main></div></body></html>

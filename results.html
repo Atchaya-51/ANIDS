@@ -1,0 +1,234 @@
+
+{% extends "base.html" %}
+
+{% block title %}Results | ANIDS{% endblock %}
+{% block heading %}Analysis Results{% endblock %}
+
+{% block content %}
+
+<div class="result-banner">
+    <div>
+        <span class="eyebrow">SCAN #{{ scan_id }} · COMPLETED</span>
+        <h2>{{ filename }}</h2>
+        <p>Statistical anomaly screening completed successfully.</p>
+    </div>
+    <div class="actions">
+        <a class="btn secondary" href="{{ csv_url }}">Download CSV</a>
+        <a class="btn primary" href="{{ url_for('pdf_report',scan_id=scan_id) }}">PDF report</a>
+    </div>
+</div>
+
+<!-- Existing Analysis Summary -->
+<div class="stats">
+    <div class="stat">
+        <span>Records analyzed</span>
+        <b>{{ summary.rows }}</b>
+    </div>
+    <div class="stat">
+        <span>Suspicious</span>
+        <b class="amber">{{ summary.suspicious }}</b>
+    </div>
+    <div class="stat">
+        <span>Normal</span>
+        <b>{{ summary.normal }}</b>
+    </div>
+    <div class="stat">
+        <span>Suspicious rate</span>
+        <b>{{ summary.rate }}%</b>
+    </div>
+</div>
+
+<!-- Risk Summary -->
+<div class="stats">
+    <div class="stat">
+        <span>Critical Risk</span>
+        <b style="color:#ef4444">{{ summary.critical|default(0) }}</b>
+    </div>
+    <div class="stat">
+        <span>High Risk</span>
+        <b style="color:#f97316">{{ summary.high|default(0) }}</b>
+    </div>
+    <div class="stat">
+        <span>Medium Risk</span>
+        <b style="color:#eab308">{{ summary.medium|default(0) }}</b>
+    </div>
+    <div class="stat">
+        <span>Low Risk</span>
+        <b style="color:#22c55e">{{ summary.low|default(0) }}</b>
+    </div>
+</div>
+
+<!-- Suspicious Activity and Recommendations -->
+<div class="panel" style="margin-bottom:22px">
+    <span class="eyebrow">THREAT INTELLIGENCE</span>
+    <h3>Suspicious Activity & Risk Assessment</h3>
+
+    {% set suspicious_rows = rows|selectattr('prediction', 'equalto', 'Suspicious')|list %}
+
+    {% if suspicious_rows %}
+
+        {% for row in suspicious_rows %}
+
+        <div style="padding:18px 0;border-bottom:1px solid #34344a">
+
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+                <h3>Suspicious Record {{ loop.index }}</h3>
+
+                {% if row.risk_level == 'Critical' %}
+                    <span class="pill warning">CRITICAL RISK</span>
+                {% elif row.risk_level == 'High' %}
+                    <span class="pill warning">HIGH RISK</span>
+                {% elif row.risk_level == 'Medium' %}
+                    <span class="pill warning">MEDIUM RISK</span>
+                {% else %}
+                    <span class="pill good">LOW RISK</span>
+                {% endif %}
+            </div>
+
+            <p>
+                <strong>Risk Score:</strong>
+                {{ row.risk_score }}/100
+            </p>
+
+            <progress
+                class="risk-progress"
+                value="{{ row.risk_score }}"
+                max="100">
+            </progress>            
+
+            <h4>Detection Reason</h4>
+            <p class="muted">{{ row.threat_reason }}</p>
+
+            <h4>Recommended Solutions</h4>
+            <ul>
+                {% for solution in row.recommended_solutions %}
+                    <li>{{ solution }}</li>
+                {% endfor %}
+            </ul>
+
+            <small class="muted">
+                This is an anomaly-based assessment, not confirmation of an attack.
+                Verify the activity before taking action.
+            </small>
+
+        </div>
+
+        {% endfor %}
+
+    {% else %}
+        <p class="muted">No suspicious records detected in the displayed results.</p>
+    {% endif %}
+</div>
+
+<!-- Existing Explainability and Analyst Review -->
+<div class="two-col">
+
+    <div class="panel">
+        <span class="eyebrow">EXPLAINABILITY</span>
+        <h3>Most varying features</h3>
+        <p class="muted">
+            Average standardized deviation across the dataset.
+            These are context clues, not causal explanations.
+        </p>
+
+        {% for x in explanation %}
+        <div class="feature-line">
+            <span>{{ x.feature }}</span>
+            <b>{{ x.relative_deviation }}</b>
+            <div class="bar">
+                <progress
+                    value="{{ [x.relative_deviation*18,100]|min }}"
+                    max="100">
+                </progress>
+            </div>            
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="panel">
+        <span class="eyebrow">ANALYST REVIEW</span>
+        <h3>Submit feedback</h3>
+        <p class="muted">
+            Feedback is stored for review. It does not automatically retrain the model.
+        </p>
+
+        <form method="post" action="{{ url_for('feedback') }}">
+            <input type="hidden" name="scan_id" value="{{ scan_id }}">
+
+            <label>Row number (1-based)</label>
+            <input type="number" min="1" name="row_number" required>
+
+            <label>Analyst label</label>
+            <select name="label">
+                <option>Confirmed suspicious</option>
+                <option>Likely normal</option>
+                <option>Needs investigation</option>
+            </select>
+
+            <label>Note</label>
+            <input name="note" maxlength="500">
+
+            <button class="btn secondary">Save feedback</button>
+        </form>
+    </div>
+
+</div>
+
+<!-- Scored Data Preview -->
+<div class="section-head">
+    <div>
+        <span class="eyebrow">FIRST 30 RECORDS</span>
+        <h2>Scored data preview</h2>
+    </div>
+</div>
+
+<div class="panel table-wrap">
+    <table>
+        <thead>
+            <tr>
+                {% for col in columns %}
+                    <th>{{ col }}</th>
+                {% endfor %}
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                {% for col in columns %}
+                <td>
+
+                    {% if col == 'prediction' %}
+
+                        <span class="pill {{ 'warning' if row[col]=='Suspicious' else 'good' }}">
+                            {{ row[col] }}
+                        </span>
+
+                    {% elif col == 'risk_level' %}
+
+                        <strong>{{ row[col] }}</strong>
+
+                    {% elif col == 'recommended_solutions' %}
+
+                        {{ row[col]|join('; ') }}
+
+                    {% elif col == 'threat_reason' %}
+
+                        {{ row[col] }}
+
+                    {% else %}
+
+                        {{ row[col] }}
+
+                    {% endif %}
+
+                </td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endblock %}
+

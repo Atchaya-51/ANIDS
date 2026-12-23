@@ -1,0 +1,4 @@
+
+{% extends "base.html" %}{% block title %}Live Monitor | ANIDS{% endblock %}{% block heading %}Live Metadata Monitor{% endblock %}
+{% block content %}<div class="panel"><span class="eyebrow">OPTIONAL LOCAL AGENT</span><h2>Authorized network telemetry</h2><p class="muted">The web host cannot directly observe a private LAN. Run the optional agent on a machine and network you own or are explicitly authorized to monitor. It forwards packet metadata only.</p><p>Configure <code>ANIDS_AGENT_TOKEN</code> on the server, then set the same token and <code>ANIDS_SERVER</code> on the local agent.</p></div>
+<div class="panel table-wrap"><h3>Latest metadata events</h3><table><thead><tr><th>Received (UTC)</th><th>Event metadata</th></tr></thead><tbody>{% for e in events %}<tr><td>{{ e.created_at[:19] }}</td><td><code>{{ e.event_json }}</code></td></tr>{% else %}<tr><td colspan="2" class="empty">No live events received.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

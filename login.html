@@ -1,0 +1,6 @@
+
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ANIDS Login</title><link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}"></head>
+<body class="auth-bg"><div class="auth-card"><div class="brand centered"><span class="brand-mark">◈</span><div><b>ANIDS</b><small>ADAPTIVE NETWORK INTRUSION DETECTION</small></div></div><h1>Welcome back</h1><p class="muted">Sign in to your security workspace.</p>
+{% with messages=get_flashed_messages(with_categories=true) %}{% for cat,msg in messages %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}{% endwith %}
+<form method="post"><label>Username</label><input name="username" required autocomplete="username"><label>Password</label><input name="password" type="password" required autocomplete="current-password"><button class="btn primary full">Sign in <span>→</span></button></form>
+<p class="muted center-text">New analyst? <a href="{{ url_for('register') }}">Create account</a></p><div class="demo-note">First-run admin: <b>admin</b> / <b>ChangeMe123!</b><br>Change this password after first login by creating your own admin setup before deployment.</div></div></body></html>
